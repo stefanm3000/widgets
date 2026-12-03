@@ -29,4 +29,15 @@ describe("API configuration", () => {
       }).databaseUrl,
     ).toBe(databaseUrl);
   });
+
+  it("refuses disabled certificate verification in production", () => {
+    expect(() =>
+      readConfig({
+        NODE_ENV: "production",
+        DATABASE_URL: "postgresql://pulse:pulse@db.example/pulse",
+        PULSE_TOKEN_SECRET: productionSecret,
+        NODE_TLS_REJECT_UNAUTHORIZED: "0",
+      }),
+    ).toThrow("TLS certificate verification must be enabled in production");
+  });
 });

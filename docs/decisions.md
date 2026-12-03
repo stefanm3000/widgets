@@ -346,3 +346,18 @@ shared proxy IP's demo-token quota. The fixture also accepts a validated test
 client IP header for history-test browsers, giving each its own normal request
 budget when the suite grows. These hooks exist only in the browser fixture;
 production routes keep their rate limits.
+
+## Require verified TLS for remote PostgreSQL connections
+
+The API, migration runner and seed runner normalize remote PostgreSQL URLs to
+`sslmode=verify-full`, explicitly verifying the server certificate and hostname.
+They reject `sslmode=disable`, `sslmode=no-verify`, `ssl=false` and `ssl=0` for
+remote hosts. Loopback and Unix-socket development connections remain supported.
+This avoids relying on changing node-postgres `sslmode=require` semantics.
+
+Node.js 24 is the deployment runtime. Keep its default TLS group negotiation,
+which includes hybrid ML-KEM; do not replace it with a classical-only curve list.
+Production startup rejects `NODE_TLS_REJECT_UNAUTHORIZED=0`. CI verifies ML-KEM
+TLS capability. This protects transport settings; HS256 demo tokens remain
+symmetric authentication, and the application does not claim end-to-end
+encryption or post-quantum certificate signatures.

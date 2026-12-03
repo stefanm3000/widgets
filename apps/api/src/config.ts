@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { secureDatabaseUrl } from "./database/connection-string.js";
+
 const localTokenSecret = "pulse-local-token-secret-change-me";
 
 const configSchema = z.object({
@@ -34,11 +36,21 @@ export function readConfig(environment: NodeJS.ProcessEnv): ApiConfig {
   if (parsed.NODE_ENV === "production" && !parsed.DATABASE_URL) {
     throw new Error("DATABASE_URL is required in production");
   }
+  if (
+    parsed.NODE_ENV === "production" &&
+    environment.NODE_TLS_REJECT_UNAUTHORIZED === "0"
+  ) {
+    throw new Error(
+      "TLS certificate verification must be enabled in production",
+    );
+  }
 
   return {
     host: parsed.HOST,
     port: parsed.PORT,
-    databaseUrl: parsed.DATABASE_URL,
+    databaseUrl: parsed.DATABASE_URL
+      ? secureDatabaseUrl(parsed.DATABASE_URL)
+      : undefined,
     tokenSecret: parsed.PULSE_TOKEN_SECRET ?? localTokenSecret,
     allowedOrigins: parsed.PULSE_ALLOWED_ORIGINS.split(",")
       .map((origin) => origin.trim())
